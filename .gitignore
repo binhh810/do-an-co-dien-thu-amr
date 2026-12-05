@@ -1,0 +1,19 @@
+# Python / Virtualenvs
+.venv/
+.venv_gpu/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# PlatformIO / ESP32 build artifacts
+.pio/
+.vscode/
+
+# ROS 2 build folders
+build/
+install/
+log/
+
+# Office temp files & archives
+~$*.docx
+*.zip

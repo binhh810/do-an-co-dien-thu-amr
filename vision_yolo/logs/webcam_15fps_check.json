@@ -1,0 +1,33 @@
+{
+  "frames": 90,
+  "target_fps": 15.0,
+  "budget_ms": 66.66666666666667,
+  "mean_processing_ms": 18.03392777777238,
+  "p50_processing_ms": 16.907000000173866,
+  "p95_processing_ms": 25.225014999659834,
+  "max_processing_ms": 28.70359999997163,
+  "processing_capacity_fps": 55.45103719626429,
+  "frames_over_budget": 0,
+  "p95_meets_budget": true,
+  "status": "ok",
+  "camera_only": false,
+  "camera_frames": 90,
+  "labels_seen": [
+    "cat"
+  ],
+  "elapsed_seconds": 9.814037500000268,
+  "observed_fps": 10.939805637020383,
+  "skipped_capture_frames": 11,
+  "resolution": [
+    640,
+    480
+  ],
+  "native_shape": [
+    480,
+    640,
+    3
+  ],
+  "backend": "DirectShow",
+  "timestamp_kind": "software receipt monotonic",
+  "note": "Processing excludes camera/display/save/pacing; skipped capture frames are intentional latest-frame sampling."
+}

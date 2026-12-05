@@ -1,0 +1,86 @@
+<mxfile host="app.diagrams.net" agent="Antigravity" version="24.7.17">
+  <diagram id="amr-vision-pipeline" name="Kiến trúc Pipeline Thị giác AMR_Vision">
+    <mxGraphModel dx="1420" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title Banner -->
+        <mxCell id="title" value="KIẾN TRÚC PIPELINE THỊ GIÁC MÁY TÍNH TÁCH LỚP &amp; BỎ PHIẾU ĐA KHUNG HÌNH (AMR_VISION)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Arial;fontSize=20;fontStyle=1;fontColor=#0F2C59;" vertex="1" parent="1">
+          <mxGeometry x="80" y="30" width="1440" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- Row 1: 4 Main Pipeline Stages -->
+        <mxCell id="stage1" value="&lt;b style=&quot;font-size:16px;color:#1E40AF;&quot;&gt;1. Tầng Nguồn Ảnh&lt;/b&gt;&lt;br&gt;&lt;br&gt;• WebcamSource (thread)&lt;br&gt;• Adapter Camera CSI / ROS 2&lt;br&gt;• Đệm 1 ảnh mới nhất&lt;br&gt;• Chuẩn BGR uint8 (640×480)&lt;br&gt;• Timestamp monotonic" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;fontFamily=Arial;fontSize=13;fontColor=#334155;align=center;verticalAlign=middle;spacing=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="110" width="300" height="240" as="geometry" />
+        </mxCell>
+
+        <mxCell id="stage2" value="&lt;b style=&quot;font-size:16px;color:#166534;&quot;&gt;2. Lõi FrameProcessor&lt;/b&gt;&lt;br&gt;&lt;br&gt;• Kiểm tra shape/dtype/clock&lt;br&gt;• Cắt vùng quan tâm (ROI)&lt;br&gt;• Suy luận YOLO26n (end2end)&lt;br&gt;• Lọc conf ≥ 0,5 &amp; diện tích ≥ 25 px²&lt;br&gt;• Cộng offset ROI → ảnh gốc" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#16A34A;strokeWidth=2;fontFamily=Arial;fontSize=13;fontColor=#334155;align=center;verticalAlign=middle;spacing=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="460" y="110" width="330" height="240" as="geometry" />
+        </mxCell>
+
+        <mxCell id="stage3" value="&lt;b style=&quot;font-size:16px;color:#92400E;&quot;&gt;3. Bỏ Phiếu Đa Khung&lt;/b&gt;&lt;br&gt;&lt;br&gt;• Lớp Observation (voting.py)&lt;br&gt;• Thu 10 frame (timeout 5 s)&lt;br&gt;• min_frames=5, min_ratio=0,6&lt;br&gt;• min_mean_conf ≥ 0,5&lt;br&gt;• 5 trạng thái quyết định" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=2;fontFamily=Arial;fontSize=13;fontColor=#334155;align=center;verticalAlign=middle;spacing=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="870" y="110" width="310" height="240" as="geometry" />
+        </mxCell>
+
+        <mxCell id="stage4" value="&lt;b style=&quot;font-size:16px;color:#5B21B6;&quot;&gt;4. Giao Tiếp ROS 2&lt;/b&gt;&lt;br&gt;&lt;br&gt;• DetectorNode (amr_vision)&lt;br&gt;• ~/detections (Detection2D)&lt;br&gt;• ~/image_annotated&lt;br&gt;• ~/observation (JSON)&lt;br&gt;• Lưu ảnh &amp; JSON bằng chứng" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#7C3AED;strokeWidth=2;fontFamily=Arial;fontSize=13;fontColor=#334155;align=center;verticalAlign=middle;spacing=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="110" width="270" height="240" as="geometry" />
+        </mxCell>
+
+        <!-- Row 2: 3 Supporting Modules -->
+        <mxCell id="sup1" value="&lt;b style=&quot;font-size:15px;color:#334155;&quot;&gt;Cấu Hình &amp; Kiểm Định (default.json)&lt;/b&gt;&lt;br&gt;&lt;br&gt;• vision_config.py kiểm tra tham số trước khi chạy&lt;br&gt;• Warmup 3 frame tách khỏi thời gian đo thực tế&lt;br&gt;• Ngân sách 15 FPS (66,67 ms), cpu_threads = 4" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#64748B;strokeWidth=2;fontFamily=Arial;fontSize=13;fontColor=#334155;align=center;verticalAlign=middle;spacing=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="430" width="440" height="190" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sup2" value="&lt;b style=&quot;font-size:15px;color:#991B1B;&quot;&gt;Huấn Luyện &amp; Quản Lý Dữ Liệu (YOLO26n)&lt;/b&gt;&lt;br&gt;&lt;br&gt;• dataset_tool.py + dataset_pipeline.py (chia tập theo session)&lt;br&gt;• GĐ1: db_dataset (1.003 ảnh, 4 lớp) → mAP@0.5 = 95,5%&lt;br&gt;• GĐ2: best2.pt (few-shot, freeze=10, 5 lớp) → mAP@0.5 = 99,1%" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=2;fontFamily=Arial;fontSize=13;fontColor=#334155;align=center;verticalAlign=middle;spacing=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="560" y="430" width="470" height="190" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sup3" value="&lt;b style=&quot;font-size:15px;color:#155E75;&quot;&gt;Điều Phối Quan Sát &amp; Ghép LiDAR&lt;/b&gt;&lt;br&gt;&lt;br&gt;• Kích hoạt theo yêu cầu (~/identify) tiết kiệm CPU Pi&lt;br&gt;• Chờ robot dừng hẳn trước cửa sổ bỏ phiếu&lt;br&gt;• Ghép cụm LiDAR qua TF2 → tọa độ map" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFEFF;strokeColor=#0891B2;strokeWidth=2;fontFamily=Arial;fontSize=13;fontColor=#334155;align=center;verticalAlign=middle;spacing=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="430" width="450" height="190" as="geometry" />
+        </mxCell>
+
+        <!-- Horizontal Main Flow Arrows -->
+        <mxCell id="e1" value="BGR&lt;br&gt;640×480" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E293B;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Arial;fontSize=12;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="stage1" target="stage2">
+          <mxGeometry y="28" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e2" value="FrameResult" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E293B;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Arial;fontSize=12;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="stage2" target="stage3">
+          <mxGeometry y="22" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e3" value="VoteResult" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E293B;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Arial;fontSize=12;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="stage3" target="stage4">
+          <mxGeometry y="22" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Bottom-to-Top Supporting Arrows -->
+        <mxCell id="e4" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E293B;strokeWidth=2;endArrow=block;endFill=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="sup1" target="stage2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e5" value="best2.pt" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E293B;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Arial;fontSize=12;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0.3;exitY=0;exitDx=0;exitDy=0;entryX=0.6;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="sup2" target="stage2">
+          <mxGeometry x="0.05" y="34" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e6" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E293B;strokeWidth=2;endArrow=block;endFill=1;exitX=0.22;exitY=0;exitDx=0;exitDy=0;entryX=0.6;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="sup3" target="stage3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e7" value="Trigger" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E293B;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Arial;fontSize=12;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0.55;exitY=0;exitDx=0;exitDy=0;entryX=0.45;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="sup3" target="stage4">
+          <mxGeometry y="30" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

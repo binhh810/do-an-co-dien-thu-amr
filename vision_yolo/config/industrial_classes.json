@@ -1,0 +1,10 @@
+{
+  "status": "proposed_for_industrial_project",
+  "classes": [
+    {"id": 0, "name": "cardboard_box", "display_name": "Thùng carton"},
+    {"id": 1, "name": "plastic_crate", "display_name": "Thùng / sọt nhựa công nghiệp"},
+    {"id": 2, "name": "pallet", "display_name": "Pallet"},
+    {"id": 3, "name": "drum", "display_name": "Thùng phuy"},
+    {"id": 4, "name": "traffic_cone", "display_name": "Cọc tiêu"}
+  ]
+}

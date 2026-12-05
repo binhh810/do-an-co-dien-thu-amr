@@ -1,0 +1,40 @@
+{
+  "frames": 120,
+  "target_fps": 15.0,
+  "budget_ms": 66.66666666666667,
+  "mean_processing_ms": 20.99814000002122,
+  "p50_processing_ms": 20.10859999973036,
+  "p95_processing_ms": 26.501189999453345,
+  "max_processing_ms": 51.27269999957207,
+  "processing_capacity_fps": 47.623265679673985,
+  "frames_over_budget": 0,
+  "p95_meets_budget": true,
+  "checked_at": "2026-12-02T22:38:38.372651+07:00",
+  "mode": "saved-image replay; not a live camera or accuracy test",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.3",
+  "opencv": "5.0.0",
+  "model": "D:\\Study\\Đồ án CN CĐT\\AMR_Vision_Project\\models\\yolo11n.pt",
+  "imgsz": 416,
+  "cpu_threads": 4,
+  "input_shape": [
+    480,
+    640,
+    3
+  ],
+  "roi": [
+    0,
+    0,
+    640,
+    480
+  ],
+  "images": [
+    "D:\\Study\\Đồ án CN CĐT\\AMR_Vision_Project\\outputs\\20261022_211916_019924_raw.jpg"
+  ],
+  "labels_seen": [
+    "cell phone"
+  ],
+  "initialization_and_warmup_ms": 6792.563299999529,
+  "elapsed_seconds": 2.5209245000005467,
+  "unpaced_loop_fps": 47.601584260049826
+}
