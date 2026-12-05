@@ -1,0 +1,111 @@
+Historical notes before independent goal-image mode. See NEW_OBSTACLE_INSPECTION.txt for current behavior.
+
+New static obstacle inspection — 2026-12-05
+
+Scope: only an object added in previously free space of the saved map. The saved map is never modified by the inspector. Existing occupied map cells and their 16 cm margin are excluded. Unknown space is excluded. This is visible-scan inspection, not autonomous room exploration. The configured scan range is 8m, bounded by actual lidar limits and known free baseline cells.
+
+Implemented:
+- Cluster current lidar endpoints transformed to map at their scan stamp.
+- Require >=8 observations over >=2 seconds, <=10 cm displacement from anchor, recent scan and converged AMCL.
+- Select a 50 cm standoff goal with 24 cm disk clearance in both baseline and current global costmap, plus the local costmap where the endpoint lies inside it. Ask Nav2 to compute a path before navigating.
+- Cancel on sensor/target loss, changed baseline, explicit stop or timeout. No direct cmd_vel control from inspector.
+- After Nav2 succeeds, require stationary odometry, then call guarded camera capture.
+- Run user best.pt on laptop CPU. Model SHA256 9c333246507b06ad2b408014e28169e02bf0ed61603eb3a6d6fdd2f2b61dfa33. Labels: binhchuachay, box, helmet, sot, trash_bin.
+- Project lidar target points into calibrated camera image. Require exactly one YOLO box covering >=60% of >=3 visible projected hits; otherwise label unknown/ambiguous, never borrow a background label.
+- Publish std_msgs/String JSON on /patrol/object_alert and append results to ~/ros2_ws/inspection_results/objects.jsonl. Fields include obstacle_id, label, confidence, frame_id=map, map_position, position_valid, target_associated, image_stamp, baseline_sha256 and association evidence. Coordinates are the visible lidar surface centroid, not an estimated object center.
+- Publish raw boxes on /inspection/detections; these do not claim coordinates. Status on /inspection/status.
+
+Runtime:
+1. source ~/ros2_ws/src/diff_drive_robot/deploy/robot_env.sh on BOTH machines.
+   Public ROS domain 1, private ESP32 bus domain 0. Do not launch ordinary clients in domain 0.
+2. Pi robot: ros2 launch diff_drive_bringup robot.launch.py robot_config:=/home/binhh/ros2_ws/src/diff_drive_robot/diff_drive_bringup/config/robot_nav.yaml
+   Pi lidar: bash deploy/start_lidar.sh
+   Pi camera: bash deploy/start_inspection_camera.sh --ros-args -p calibration_file:=/absolute/path/camera.yaml -p image_rotation:=0
+3. Laptop Nav2: ros2 launch diff_drive_bringup navigation.launch.py map:=/home/binhh/ros2_ws/maps/room_20261205.yaml params_file:=/home/binhh/ros2_ws/src/diff_drive_robot/diff_drive_bringup/config/nav2_rpp_speed.yaml
+4. Laptop YOLO: bash deploy/start_inspection_yolo.sh
+5. Laptop inspector: ros2 launch diff_drive_bringup inspection.launch.py dry_run:=true
+6. Start: ros2 service call /inspection/start std_srvs/srv/Trigger '{}'
+   Stop: ros2 service call /inspection/stop std_srvs/srv/Trigger '{}'
+   Observe: ros2 topic echo /patrol/object_alert --qos-durability transient_local
+7. dry_run only computes paths and reports targets; no navigation/capture. Enable dry_run:=false only for the supervised real trial with motor power and clear space. Do not send competing manual Nav2 goals while automatic inspection runs.
+
+Camera supplied geometry: x=+0.05 m, y=0, lens 0.09 m above ground, forward, image rotation=0. These approximate measurements are recorded in robot_nav.yaml. Calibration intrinsics are still required; a single box image does not determine focal length/distortion. tools/calibrate_inspection_camera.py produces camera YAML from >=12 varied checkerboard views. No fabricated intrinsics are installed. Autonomous label association refuses to start without CameraInfo.
+
+Validation so far:
+- 7 pure geometry/tracking tests passed.
+- Full synthetic ROS domain77 test passed: new persistent cluster -> free reachable approach -> mock Nav2 success -> camera trigger -> unique association -> box/map coordinate topic.
+- Telemetry bridge isolation test domains77/78 passed: original stamps preserved, public commands not forwarded to private MCU bus.
+- Real camera image of operator box captured; user model identified box with confidence 0.83945. This is one functional example, not accuracy measurement.
+- Real lidar/camera angular correspondence is under investigation with box insertion/removal. Do not yet treat physical fusion or autonomous approach as validated.
+- Motor power is disconnected; actual encoder speed/physical navigation cannot be validated now. Existing firmware has 18-second continuous-command test cap.
+
+
+Software hardening while operator away:
+- Capture service now returns JSON image_stamp/frame/guard metadata. The inspector only accepts detections from that exact captured frame, rejects old/future stamps and rejects bench-manual capture in autonomous mode.
+- Labeled obstacles are persisted per immutable baseline-map fingerprint and restored on restart. Session IDs avoid identifier collisions. Ambiguous/unknown observations are not marked labeled.
+- A new goal from another Nav2 client disables this inspector and cancels only its own active goal. Stop/shutdown also handles a late goal-acceptance reply.
+- A target moving >10 cm during approach cancels inspection; fresh scan, odometry/local costmap, and valid localization are required throughout.
+- LaserScan seam groups are merged even if the exact +/-pi sample is invalid.
+
+Deterministic navigation startup after Pi reboot:
+Start navigation.launch.py with autostart:=false. Then run:
+  ros2 run diff_drive_bringup prepare_navigation.py
+This starts localization, waits for converged AMCL and fresh odom/map TF, then starts navigation. Use CURRENT position in RViz, or perform a separately supervised global-localization routine. It never silently reuses the last pose, rotates the robot, reactivates faulted hardware or sends a goal. If drive controllers are inactive or localization is not ready, Nav2 is not started. Existing autostart:=true behavior is retained for compatibility.
+
+Calibration workflow (requires operator and a physical flat checkerboard):
+- docs/calibration_checkerboard.svg is an A4-landscape 9x6-inner-corner board, 25mm squares. Print at actual size and verify square size with a ruler. Mount flat.
+- Stop inspection; keep robot stationary and change only board pose/tilt between captures.
+- source deploy/robot_env.sh
+- python3 tools/collect_camera_calibration.py --output ~/ros2_ws/camera_calibration/views --count 16
+- python3 tools/calibrate_inspection_camera.py --images '/home/binhh/ros2_ws/camera_calibration/views/*.jpg' --columns 9 --rows 6 --square .025 --output ~/ros2_ws/camera_calibration/camera.yaml
+- Restart camera node with calibration_file pointing at that YAML. Calibration is specific to 640x480 and rotation0. No hardware intrinsics have been measured yet. The calibration software passed a synthetic image-level 16-view test (RMS0.097px), which is not real-camera calibration accuracy.
+
+Re-run software-only tests:
+  source deploy/robot_env.sh
+  python3 tools/run_software_tests.py --output ~/ros2_ws/robot_backups/software_recheck
+These use synthetic ROS domains77-79 on localhost. They do not start serial, real camera, real robot or real Nav2. C++ private/public feedback test is documented in tools/feedback_integration/README.md.
+
+Latest real static box check before operator left:
+- YOLO box confidence0.63799, 15 matching-direction front lidar returns.
+- Raw scan cluster near +/-180degrees confirms existing laser yaw pi; do not change that TF.
+- Visible surface centroid in base_link approximately x0.52345,y0.02181m; bearing+2.386degrees; forward distance from camera approximately0.47345m.
+- Image/scan stamps differ0.03404s. Exact pixel association remains gated by missing camera intrinsics.
+- Replay of empty-scene reference versus inserted-box scans produced one new front cluster in20/20 sampled scans.
+- At an earlier farther/different pose the model gave box confidence0.443 below the configured0.5 threshold; this was correctly left unknown. No threshold was reduced to force a label.
+
+Distant visible obstacles: new-object detection now considers lidar returns up to8m (and sensor range_max). The proposed standoff endpoint must be free in the baseline and current global costmap; if inside the local costmap it must also be free there. Nav2 still validates the complete route and collision monitoring stays active during motion. This avoids silently ignoring an object only because its endpoint is outside the short local costmap. Tests cover a2m object with the endpoint outside a2x2m local window, a blocked global endpoint, and missing global costmap.
+
+Measured camera and stationary map-topic validation (2026-12-05):
+- Phone screen checkerboard: measured square10mm, 9x6 inner corners, twelve real640x480 views. Fit RMS0.12395px; separate thirteenth view RMS0.17778px. Calibration YAML: ~/ros2_ws/camera_calibration/phone_10mm/camera.yaml (also copied to Pi). This validates intrinsics on this image mode, not metric object-center accuracy.
+- Center/left/right physical box: uniquely associated lidar points within YOLO boxes. At longer range640 inference missed the box;960 inference detected it with confidence0.78208 and all10 lidar hits in its box. The960 setting also passed all three previous center/left/right images. Default image_size now960; confidence remains0.5.1280 was not better on the far image.
+- New explicit Trigger service /inspection/inspect_here performs one stationary inspection only, including when dry_run=true. It never plans or sends navigation goals. Requires normal ready checks, >=1.5s stationary, no existing navigation/inspection, and exactly one stable NEW target0.3–1.2m away within +/-0.45rad ahead. Uses the same guarded capture, exact image correlation, projection and result publisher as the navigation workflow. On completion/failure it disables itself. /inspection/start remains the separate automatic approach command.
+- AMCL initialized from current whole-room lidar matching, not the previous saved robot pose; repeated no-motion updates converged. Real stationary pipeline published box/confidence0.739909 and map surface position x0.374147,y-1.106590,z0.13m on /patrol/object_alert. Map coordinate precision remains subject to map resolution, AMCL and approximate extrinsics. Saved baseline files remained unchanged. This does not validate a moving approach.
+- Artifacts: ~/ros2_ws/camera_calibration/map_inspection/real_topic_result.json and ~/ros2_ws/inspection_results/objects.jsonl. Inspector is left disabled after the one-shot; no real navigation goal was issued.
+
+Odometry fault fix after real motion trial:
+- Hardware log recorded encoder delivery gap0.304403s with fresh header age0.003742s and no rejected packets. The300ms hardware timeout correctly stopped/deactivated drive; it was not increased.
+- Encoder-only EKF continued predicting after its input stopped, producing impossible velocity and map drift. robot.launch now uses encoder_odometry.py: direct measured /diff_drive_controller/odom -> /odom + odom/base_footprint TF, original pose/stamp preserved, no timer/prediction. Rejects stale/future/duplicate/nonfinite/out-of-range messages. This node must never run alongside EKF or another publisher of that TF.
+- Actual inactive-controller check observed0 odom messages in6seconds after replacement. Isolated domain78 regression covers measured pose/stamp, dropout, bad data and recovery. Both laptop/Pi bringup builds passed.
+- Inspector rejects stale/nonfinite/impossible odometry without renewing its freshness timer. Navigation remains stopped pending communication diagnosis and supervised restart. Moving accuracy and complete approach are not yet validated.
+
+Fixed approach goal and arrival revalidation:
+- Mission snapshots the initial confirmed target geometry, independent of the mutable live Tracker. ComputePath and NavigateToPose use the fixed standoff goal/orientation. Scan track ID changes, occlusion or centroid changes during navigation no longer directly cancel that goal.
+- Fresh lidar/TF/odometry/costmaps, stable AMCL, map identity, navigation timeout/operator stop/collision checks remain required. This does not allow motion with stale sensors.
+- After successful Nav2 arrival, reset a separate arrival tracker. Require the robot stationary>=1.5s and a NEW baseline-filtered lidar cluster stable>=2s/>=8observations. Exactly one candidate must be within0.30m of initial surface centroid and have a surface point within0.20m of original surface points. Missing/ambiguous candidates after6s cancel without requesting camera.
+- Freeze the fresh arrival surface for image projection. Revalidate again before publishing: require one current candidate and <=0.10m surface-centroid change during capture. Camera metadata/image stamp matching remains enforced.
+- Alert map_position is the revalidated visible surface centroid; initial_map_position records initial geometry, target_revalidated=true. These spatial gates are correspondence checks, not proof of object identity if an identical replacement occupies the same location.
+- Software checks passed: immutable mission despite live-ID change; navigation occlusion>2s with unchanged goal succeeds only after arrival revalidation; missing/relocated object blocks capture; successful mission; stationary one-shot; lost lidar cancellation; operator stop; restart deduplication. Physical moving approach with this version still requires validation.
+
+AMCL phase guards (2026-12-05): require the two-second quiet correction window before start and camera capture. During planning/navigation keep fresh sensors, valid AMCL covariance and the existing correction-at-robot displacement limit (5 cm / 0.05 rad); do not cancel solely for a 2.5 cm / 0.025 rad window change. On arrival wait for stability within SETTLING timeout before revalidating lidar and capturing. The small_localization_correction regression verifies a 3 cm correction during navigation completes, while localization_jump still cancels a 15 cm correction.
+
+Approach side (2026-12-05): candidates are restricted to robot-facing surface within +/-0.8 rad from the target-to-robot direction. Removed the opposite-side fallback. If all robot-side endpoints or paths are rejected, report no_reachable_approach. Nav2 still plans around occupied space; restricting endpoints does not guarantee a straight route. approach_goal status records selected map target and goal for diagnosis.
+
+Costmap candidate clearance (2026-12-05): baseline map keeps full disk maximum 60. Inflated Nav2 costmaps use center <=98 (exclude inscribed 99 and lethal 100) plus full clearance disk <=99 (exclude real lethal 100 and unknown -1). This avoids treating inflated cost 61..98 as a second physical obstacle. Global planner and collision monitor remain mandatory. Source semantics: nav2_costmap_2d/src/costmap_2d_publisher.cpp cost_translation_table_.
+
+Persistent inspection goal distance: inspection.yaml now sets standoff=0.5m, measured from the base reference to the visible lidar surface centroid. Real trial at this requested distance labeled box with confidence0.786947 at imgsz960/conf0.5, unique lidar coverage1.0. Actual final separation depends on Nav2 goal tolerance and localization; this is not a bumper-to-object distance. Relocalize from fresh scan after manually relocating the robot.
+
+User-authorized navigation duration (2026-12-05): run_supervised.py no longer imposes a 15s motion or 55s session trial cap. Inspector stage deadlines and Nav2 20s no-progress check still apply. Build esp32_navigation explicitly sets ROBOT_FLOOR_MAX_COMMAND_MS=0, retaining tuned floor PID, 3.4rad/s wheel cap, 250ms command watchdog and run-loop interlock. Default floor build still uses 18000ms, bench pulse caps unchanged. Firmware must be flashed with motor power off.
+
+AMCL correction guard revision (2026-12-05): a jump means consecutive correction samples exceeding5cm/0.05rad at current robot odom position, retained over0.5s to avoid timer/scan scheduling misses. Separately stop accumulated correction from mission start above10cm/0.10rad. Two-second start/capture stability, covariance and sensor freshness guards remain. Cancellation now logs robot odom position, maximum recent step, and cumulative displacement/yaw. Previous logs did not distinguish accumulated refinement from a single jump, so the old physical cancellation cannot be attributed to either with certainty. Synthetic6cm gradual refinement completes, one6cm step and12cm cumulative drift stop.
+
+User-requested AMCL cancellation fallback: supervised runner first cancels/stops navigation, then retries explicit inspect_here for up to20s to obtain stationary, fresh, converged/stable localization and exactly one fresh static new obstacle ahead (0.3..1.2m, +/-0.45rad). It never sends a replacement navigation goal. Explicit stationary inspection bypasses only automatic cooldown, never done objects, stability, freshness, ambiguity or motion guards. Failure to establish these conditions is reported; no stale coordinate is marked valid. Result includes inspection_mode=stationary/navigation. Synthetic amcl_cancel_then_inspect verifies one canceled goal, one guarded capture and one labeled alert.

@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>diff_drive_bringup</name><version>0.1.0</version>
+  <description>Real differential robot: ESP32 micro-ROS, ros2_control, EKF, SLAM, Nav2 and new static obstacle inspection.</description>
+  <maintainer email="nguyenquangbinh810@gmail.com">binhh</maintainer><license>BSD-3-Clause</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>diff_drive_hardware</exec_depend><exec_depend>my_robot_description</exec_depend>
+  <exec_depend>controller_manager</exec_depend><exec_depend>controller_manager_msgs</exec_depend><exec_depend>diff_drive_controller</exec_depend>
+  <exec_depend>joint_state_broadcaster</exec_depend><exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>robot_localization</exec_depend><exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>nav2_bringup</exec_depend><exec_depend>nav2_map_server</exec_depend>
+  <exec_depend>nav2_regulated_pure_pursuit_controller</exec_depend>
+  <exec_depend>rviz2</exec_depend><exec_depend>teleop_twist_keyboard</exec_depend>
+  <exec_depend>xacro</exec_depend><exec_depend>rclpy</exec_depend><exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>launch_ros</exec_depend><exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend><exec_depend>std_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend><exec_depend>std_srvs</exec_depend><exec_depend>action_msgs</exec_depend><exec_depend>nav2_msgs</exec_depend><exec_depend>tf2_ros_py</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

@@ -1,0 +1,58 @@
+calibration_rms_px: 0.12394922255427417
+camera_matrix:
+  cols: 3
+  data:
+  - 595.3647075551521
+  - 0.0
+  - 310.82547395312776
+  - 0.0
+  - 595.6416946412784
+  - 237.30400556609726
+  - 0.0
+  - 0.0
+  - 1.0
+  rows: 3
+camera_name: inspection_camera
+distortion_coefficients:
+  cols: 5
+  data:
+  - 0.11352898152786263
+  - -0.055735425273436424
+  - -0.0015762290602704938
+  - -0.0030979471442416744
+  - -0.8062980905575766
+  rows: 1
+distortion_model: plumb_bob
+image_height: 480
+image_rotation: 0
+image_width: 640
+projection_matrix:
+  cols: 4
+  data:
+  - 595.3647075551521
+  - 0.0
+  - 310.82547395312776
+  - 0.0
+  - 0.0
+  - 595.6416946412784
+  - 237.30400556609726
+  - 0.0
+  - 0.0
+  - 0.0
+  - 1.0
+  - 0.0
+  rows: 3
+rectification_matrix:
+  cols: 3
+  data:
+  - 1.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 1.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 1.0
+  rows: 3
+views: 12

@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <material name="blue"><color rgba="0.2 0.2 1 1"/></material>
+  <material name="black"><color rgba="0.1 0.1 0.1 1"/></material>
+  <material name="white"><color rgba="1 1 1 1"/></material>
+  <material name="orange"><color rgba="1 0.5 0 1"/></material>
+
+  <xacro:macro name="box_inertia" params="m l w h xyz rpy">
+    <inertial>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <mass value="${m}"/>
+      <inertia ixx="${(float(m)/12.0) * (float(w)*float(w) + float(h)*float(h))}" ixy="0.0" ixz="0.0"
+               iyy="${(float(m)/12.0) * (float(l)*float(l) + float(h)*float(h))}" iyz="0.0"
+               izz="${(float(m)/12.0) * (float(l)*float(l) + float(w)*float(w))}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_inertia" params="m r h xyz rpy">
+    <inertial>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <mass value="${m}"/>
+      <inertia ixx="${(float(m)/12.0) * (3.0*float(r)*float(r) + float(h)*float(h))}" ixy="0.0" ixz="0.0"
+               iyy="${(float(m)/12.0) * (3.0*float(r)*float(r) + float(h)*float(h))}" iyz="0.0"
+               izz="${(float(m)/2.0) * (float(r)*float(r))}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="sphere_inertia" params="m r xyz rpy">
+    <inertial>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <mass value="${m}"/>
+      <inertia ixx="${(2.0/5.0) * float(m) * (float(r)*float(r))}" ixy="0.0" ixz="0.0"
+               iyy="${(2.0/5.0) * float(m) * (float(r)*float(r))}" iyz="0.0"
+               izz="${(2.0/5.0) * float(m) * (float(r)*float(r))}"/>
+    </inertial>
+  </xacro:macro>
+
+</robot>

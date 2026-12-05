@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.16)
+project(feedback_integration)
+find_package(diff_drive_hardware REQUIRED)
+find_package(rclcpp_lifecycle REQUIRED)
+add_executable(check_feedback check_feedback.cpp)
+target_link_libraries(check_feedback diff_drive_hardware::diff_drive_hardware rclcpp_lifecycle::rclcpp_lifecycle)

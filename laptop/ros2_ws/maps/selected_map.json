@@ -1,0 +1,17 @@
+{
+  "selected_map": "room_20261205.yaml",
+  "slam_graph_prefix": "room_20261205",
+  "purpose": "User-selected map for subsequent robot phases",
+  "saved_date": "2026-12-05",
+  "resolution_m": 0.05,
+  "dimensions_pixels": [
+    102,
+    83
+  ],
+  "sha256": {
+    "room_20261205.data": "dd8d458043488d1ce24e5f9d389d7869fdc9d9e883e1d40bdb1f4b8c30734f6f",
+    "room_20261205.pgm": "5cd0e6a12325be7746d23d37ffee8f9680e7a8c3daeb9ae004c9bf400380d37c",
+    "room_20261205.posegraph": "ac74a922e454279ef753fa11102fd466bf3cbb4e9b5d718309ff27c38b6c33b6",
+    "room_20261205.yaml": "cee21bb980db305d43719cd13525736393942297b4212e21452bae94d31df405"
+  }
+}

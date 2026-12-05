@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+project(diff_drive_bringup)
+find_package(ament_cmake REQUIRED)
+install(DIRECTORY launch config urdf rviz models DESTINATION share/${PROJECT_NAME})
+install(PROGRAMS scripts/twist_stamper.py scripts/mcu_telemetry_bridge.py scripts/inspection_yolo.py scripts/inspection_manager.py scripts/prepare_navigation.py scripts/encoder_odometry.py DESTINATION lib/${PROJECT_NAME})
+install(FILES scripts/inspection_core.py DESTINATION lib/${PROJECT_NAME})
+ament_package()

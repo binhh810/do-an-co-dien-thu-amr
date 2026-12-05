@@ -1,0 +1,34 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Global Options:
+    Fixed Frame: laser_frame
+    Background Color: 35; 35; 35
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid 1m
+      Enabled: true
+      Cell Size: 1.0
+      Plane Cell Count: 20
+    - Class: rviz_default_plugins/LaserScan
+      Name: Real YDLIDAR X3 scan
+      Enabled: true
+      Topic:
+        Value: /scan
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 5
+      Size (m): 0.025
+      Color Transformer: FlatColor
+      Color: 0; 255; 120
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 8.0
+      Pitch: 1.5707
+      Yaw: 0.0
+Window Geometry:
+  Width: 1000
+  Height: 800

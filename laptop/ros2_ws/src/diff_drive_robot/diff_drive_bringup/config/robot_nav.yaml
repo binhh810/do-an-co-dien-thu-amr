@@ -1,0 +1,43 @@
+# Camera position supplied by operator 2026-12-05; approximate height 0.09 m above ground.
+camera_extrinsics_confirmed: true
+camera_image_rotation: 0
+camera_rpy:
+- 0.0
+- 0.0
+- 0.0
+camera_xyz:
+- 0.05
+- 0.0
+- 0.056026679999999995
+chassis_center_x: -0.05
+chassis_height: 0.1
+chassis_length: 0.25
+chassis_width: 0.22
+hardware_confirmed: true
+imu_rpy:
+- 0.0
+- 0.0
+- 0.0
+imu_xyz:
+- 0.025
+- 0.0
+- 0.03602668
+laser_rpy:
+- 0.0
+- 0.0
+- 3.141592653589793
+laser_xyz:
+- -0.05
+- 0.0
+- 0.09602668
+max_angular_speed: 0.924074304
+max_linear_speed: 0.115509288
+max_wheel_speed: 3.4
+mcu_domain_id: 0
+rear_caster_radius: 0.015
+rear_caster_x: -0.14
+wheel_radius: 0.03397332
+wheel_separation: 0.25
+
+# Diagnostic trial: tolerate a short gap in ESP32 wheel feedback.
+feedback_timeout: 0.6

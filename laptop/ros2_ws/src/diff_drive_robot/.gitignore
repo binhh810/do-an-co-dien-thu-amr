@@ -1,0 +1,5 @@
+firmware/esp32_micro_ros/.pio/
+__pycache__/
+*.pyc
+maps/*.pgm
+maps/*.yaml

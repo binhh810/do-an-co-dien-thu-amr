@@ -1,0 +1,12 @@
+new_obstacle_inspector:
+  ros__parameters:
+    dry_run: true
+    label_mode: goal_image
+    standoff: 0.5
+    robot_clearance: 0.24
+    scan_range: 8.0
+    detection_timeout: 30.0
+inspection_yolo:
+  ros__parameters:
+    confidence: 0.5
+    image_size: 960

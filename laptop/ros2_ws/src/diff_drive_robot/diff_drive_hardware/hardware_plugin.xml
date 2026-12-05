@@ -1,0 +1,5 @@
+<library path="diff_drive_hardware">
+  <class name="diff_drive_hardware/Esp32System" type="diff_drive_hardware::Esp32System" base_class_type="hardware_interface::SystemInterface">
+    <description>ESP32 micro-ROS wheel position/velocity feedback, velocity commands in rad/s.</description>
+  </class>
+</library>

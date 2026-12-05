@@ -1,0 +1,39 @@
+# Effective rolling radius from user floor measurement on 2026-12-04:
+# measured ~0.48 m versus encoder odometry 0.459183786 m at radius 0.0325 m.
+# Radius correction +4.533%; this is an effective calibration, not a measured tire diameter.
+# Sensor ground heights retained: lidar scan plane 0.13 m, IMU 0.07 m.
+# Wheel separation remains 0.25 m; yaw calibration still pending.
+# Default hardware gate remains false; supervised tests use a separate config.
+# Lidar yaw pi: front-box insertion/removal proved forward objects occur at raw scan +/-180 deg.
+# Approximate front-drive / rear-caster body layout; dimensions await physical measurement.
+hardware_confirmed: false
+wheel_radius: 0.03397332
+wheel_separation: 0.25
+chassis_length: 0.25
+chassis_width: 0.22
+chassis_height: 0.1
+laser_xyz:
+- -0.05
+- 0.0
+- 0.09602668
+laser_rpy:
+- 0.0
+- 0.0
+- 3.141592653589793
+imu_xyz:
+- 0.025
+- 0.0
+- 0.03602668
+imu_rpy:
+- 0.0
+- 0.0
+- 0.0
+max_wheel_speed: 3.4
+max_linear_speed: 0.06
+max_angular_speed: 0.4
+chassis_center_x: -0.05
+rear_caster_x: -0.14
+rear_caster_radius: 0.015
+
+# ESP32 private DDS bus; public Nav2 uses ROS_DOMAIN_ID=1.
+mcu_domain_id: 0

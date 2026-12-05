@@ -1,0 +1,50 @@
+New static obstacle inspection — current architecture, 2026-12-05
+
+1. Compare fresh lidar endpoints in map with the immutable saved baseline.
+   Exclude old occupied cells plus 16 cm margin and unknown space. Track a
+   stationary new cluster for >=8 observations over >=2 seconds.
+2. Snapshot the nearest actual lidar return WITHIN THAT CLUSTER relative to
+   the lidar origin at acquisition. Freeze its map x/y/z and scan timestamp.
+   This is a visible surface point, not an estimated object center. Publish
+   /inspection/lidar_target (std_msgs/String JSON) before approach planning.
+3. Plan a reachable, clear goal 0.5 m from this point, on the robot-facing
+   side, oriented toward it. Nav2 handles motion. Fresh sensor/localization,
+   collision and foreign-goal guards remain during navigation.
+4. On NavigateToPose STATUS_SUCCEEDED, immediately call
+   /inspection/capture_at_goal. Do not wait for arrival lidar revalidation,
+   a new AMCL correction, odometry quiet window or lidar-camera projection.
+   Capture/inference still take time; this means immediate camera REQUEST.
+5. YOLO uses best.pt, confidence >=0.5, image size 960. Pick exactly one valid
+   bounding box containing the image center. No box => unknown; multiple =>
+   ambiguous/unknown. Off-center detections do not label the target.
+6. Publish /patrol/object_alert (std_msgs/String JSON) with the frozen lidar
+   coordinate and image label, also persist to result_file JSONL. These are
+   independent observations. The image-center heuristic assumes the static
+   object remains in front after arrival; it is not geometric proof that a
+   detection is the same lidar object. target_associated=false explicitly
+   records that no projection association was performed.
+
+Schema version 2: obstacle_id, frame_id=map, map_position, position_stamp,
+position_reference=initial_lidar_observation, position_valid=true (valid at
+acquisition, not a fresh post-arrival measurement), position_method=
+nearest_lidar_surface_point, baseline_sha256, label, confidence, status,
+image_stamp, label_assignment=goal_image_center, target_revalidated=false,
+target_associated=false. Persisted labeled objects are deduplicated per map
+fingerprint. Unknown/ambiguous objects can be retried after cooldown.
+
+The camera service /inspection/capture still requires fresh stationary odom.
+/capture_at_goal uses guard=goal_result, called only on navigation success
+by the inspector; it does not claim measured stationarity. Bench override
+remains false. Canceled/failed navigation does not enter this success path;
+explicit /inspection/inspect_here is a separate stationary fallback.
+
+Legacy label_mode=lidar_projection remains available for prior tests/tools;
+config/inspection.yaml and obstacle_inspection.launch.py use goal_image.
+Camera intrinsics phone_10mm/camera.yaml remain usable for image metadata,
+but projection/calibration is not required to start goal_image mode.
+
+Runtime commands and the three entry launches: LAUNCH_AND_RESTORE_VI.md.
+Software tests: source deploy/robot_env.sh, then python3 tools/run_software_tests.py.
+Tests use isolated localhost domains77-79 and mock camera/Nav2. Physical
+validation of the new separated flow is still pending. Historical physical
+results and earlier architectures are in INSPECTION_HISTORY_20261205.txt.

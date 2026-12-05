@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>diff_drive_hardware</name><version>0.1.0</version>
+  <description>micro-ROS encoder feedback and wheel velocity ros2_control interface.</description>
+  <maintainer email="nguyenquangbinh810@gmail.com">binhh</maintainer><license>BSD-3-Clause</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>hardware_interface</depend><depend>pluginlib</depend><depend>rclcpp</depend>
+  <depend>rclcpp_lifecycle</depend><depend>sensor_msgs</depend><depend>geometry_msgs</depend>
+  <depend>realtime_tools</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>
